@@ -172,7 +172,7 @@ export default function App() {
         <input
           ref={fileRef}
           type="file"
-          accept=".gp,.gp7,.zip"
+          accept=".gp,.gp7,.zip,application/octet-stream,*/*"
           onChange={onImport}
           hidden
         />
