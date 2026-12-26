@@ -5,8 +5,8 @@
 // Until the samples are ready, or if they can't load, a plucked-string synth plays.
 
 export const INSTRUMENTS = {
-  ukulele: { label: 'Ukulele (nylon guitar samples)', dir: 'samples/guitar-nylon', files: ['A2', 'A3', 'A4', 'A5', 'As5', 'B1', 'B2', 'B3', 'B4', 'Cs3', 'Cs4', 'Cs5', 'D2', 'D3', 'D5', 'Ds4', 'E2', 'E3', 'E4', 'E5', 'Fs2', 'Fs3', 'Fs4', 'Fs5', 'G3', 'G5', 'Gs2', 'Gs4', 'Gs5'] },
-  guitar: { label: 'Guitar (acoustic)', dir: 'samples/guitar-acoustic', files: ['A2', 'A3', 'A4', 'As2', 'As3', 'As4', 'B2', 'B3', 'B4', 'C3', 'C4', 'C5', 'Cs3', 'Cs4', 'Cs5', 'D2', 'D3', 'D4', 'D5', 'Ds2', 'Ds3', 'Ds4', 'E2', 'E3', 'E4', 'F2', 'F3', 'F4', 'Fs2', 'Fs3', 'Fs4', 'G2', 'G3', 'G4', 'Gs2', 'Gs3', 'Gs4'] },
+  ukulele: { label: 'Ukulele (acoustic guitar samples)', dir: 'samples/guitar-iowa', files: ['B2', 'B3', 'B4', 'D2', 'D3', 'D4', 'D5', 'F2', 'F3', 'F4', 'Gs2', 'Gs3', 'Gs4'] },
+  guitar: { label: 'Guitar (acoustic)', dir: 'samples/guitar-iowa', files: ['B2', 'B3', 'B4', 'D2', 'D3', 'D4', 'D5', 'F2', 'F3', 'F4', 'Gs2', 'Gs3', 'Gs4'] },
   bass: { label: 'Bass (electric)', dir: 'samples/bass-electric', files: ['As1', 'As2', 'As3', 'As4', 'Cs1', 'Cs2', 'Cs3', 'Cs4', 'Cs5', 'E1', 'E2', 'E3', 'E4', 'G1', 'G2', 'G3', 'G4'] },
 };
 

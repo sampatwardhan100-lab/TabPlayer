@@ -28,3 +28,8 @@ The output in `dist/` is static and can be hosted on GitHub Pages.
 - 3D view
 - Saving imported tabs between visits
 - Sampled instrument sounds
+
+## Credits
+
+- Acoustic guitar samples: University of Iowa Electronic Music Studios, via tonejs-instruments (MIT), as used in ChordLens.
+- Electric bass samples: tonejs-instruments (CC-BY 3.0).
