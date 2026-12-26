@@ -1,16 +1,13 @@
 // Sound for the player.
-// 1. A real nylon guitar (General MIDI samples, FluidR3_GM) is loaded on first use.
-//    Nylon guitar is the closest standard instrument to a ukulele.
-// 2. Until it loads, or if it can't load, a plucked-string synth plays instead.
+// Real recorded samples (Tone.js instrument samples, CC-BY 3.0) are loaded from this
+// site on first use. Each instrument has a set of notes; any note in between is made
+// by speeding up or slowing down the nearest recorded note.
+// Until the samples are ready, or if they can't load, a plucked-string synth plays.
 
-import Soundfont from 'soundfont-player';
-
-// Sample-based instruments (General MIDI, MusyngKite set). Ukulele has no
-// standard sample set, so nylon guitar is used for it: closest in tone and range.
 export const INSTRUMENTS = {
-  ukulele: { label: 'Ukulele (nylon)', name: 'acoustic_guitar_nylon' },
-  guitar: { label: 'Guitar (steel)', name: 'acoustic_guitar_steel' },
-  bass: { label: 'Bass (finger)', name: 'electric_bass_finger' },
+  ukulele: { label: 'Ukulele (nylon guitar samples)', dir: 'samples/guitar-nylon', files: ['A2', 'A3', 'A4', 'A5', 'As5', 'B1', 'B2', 'B3', 'B4', 'Cs3', 'Cs4', 'Cs5', 'D2', 'D3', 'D5', 'Ds4', 'E2', 'E3', 'E4', 'E5', 'Fs2', 'Fs3', 'Fs4', 'Fs5', 'G3', 'G5', 'Gs2', 'Gs4', 'Gs5'] },
+  guitar: { label: 'Guitar (acoustic)', dir: 'samples/guitar-acoustic', files: ['A2', 'A3', 'A4', 'As2', 'As3', 'As4', 'B2', 'B3', 'B4', 'C3', 'C4', 'C5', 'Cs3', 'Cs4', 'Cs5', 'D2', 'D3', 'D4', 'D5', 'Ds2', 'Ds3', 'Ds4', 'E2', 'E3', 'E4', 'F2', 'F3', 'F4', 'Fs2', 'Fs3', 'Fs4', 'G2', 'G3', 'G4', 'Gs2', 'Gs3', 'Gs4'] },
+  bass: { label: 'Bass (electric)', dir: 'samples/bass-electric', files: ['As1', 'As2', 'As3', 'As4', 'Cs1', 'Cs2', 'Cs3', 'Cs4', 'Cs5', 'E1', 'E2', 'E3', 'E4', 'G1', 'G2', 'G3', 'G4'] },
 };
 
 // Picks an instrument from the tab's tuning: 4 strings high = ukulele, 4-5 strings low = bass.
@@ -22,10 +19,21 @@ export function autoInstrument(tab) {
   return 'guitar';
 }
 
+const PITCH = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+
+// Sample file names use "s" for sharp, e.g. "Cs3" = C#3, "As5" = A#5.
+// Octave numbering: C4 = MIDI 60.
+function fileNameToMidi(base) {
+  const m = /^([A-G])(s?)(-?\d+)$/.exec(base);
+  if (!m) return null;
+  return (Number(m[3]) + 1) * 12 + PITCH[m[1]] + (m[2] ? 1 : 0);
+}
+
+
 let ctx = null;
 let currentKey = 'ukulele';
-const loaded = new Map(); // key -> instrument
-const loading = new Map(); // key -> promise
+const loaded = new Map(); // key -> Map(midi -> AudioBuffer)
+const loading = new Map(); // key -> Promise
 const bufferCache = new Map();
 
 export function getAudio() {
@@ -42,6 +50,23 @@ export function isLoaded(key) {
   return loaded.has(key);
 }
 
+async function loadSet(key) {
+  const c = getAudio();
+  const dir = INSTRUMENTS[key].dir;
+  const samples = new Map();
+  await Promise.all(
+    INSTRUMENTS[key].files.map(async (base) => {
+      const midi = fileNameToMidi(base);
+      const res = await fetch(`${dir}/${base}.mp3`);
+      if (!res.ok) throw new Error(`Missing sample ${base}`);
+      const data = await res.arrayBuffer();
+      const buffer = await c.decodeAudioData(data);
+      samples.set(midi, buffer);
+    })
+  );
+  return samples;
+}
+
 // Loads one instrument's samples. onStatus receives 'loading', 'ready' or 'fallback'.
 export function loadInstrument(key, onStatus) {
   if (loaded.has(key)) {
@@ -50,12 +75,12 @@ export function loadInstrument(key, onStatus) {
   }
   if (!loading.has(key)) {
     if (onStatus) onStatus('loading');
-    const p = Soundfont.instrument(getAudio(), INSTRUMENTS[key].name, { soundfont: 'MusyngKite' })
-      .then((inst) => {
-        loaded.set(key, inst);
+    const p = loadSet(key)
+      .then((samples) => {
+        loaded.set(key, samples);
         loading.delete(key);
         if (onStatus) onStatus('ready');
-        return inst;
+        return samples;
       })
       .catch(() => {
         loading.delete(key);
@@ -65,6 +90,15 @@ export function loadInstrument(key, onStatus) {
     loading.set(key, p);
   }
   return loading.get(key);
+}
+
+// Nearest recorded note, and how much to speed it up or slow it down.
+function nearestSample(samples, midi) {
+  let best = null;
+  for (const [m, buffer] of samples) {
+    if (best === null || Math.abs(m - midi) < Math.abs(best.midi - midi)) best = { midi: m, buffer };
+  }
+  return best;
 }
 
 // Plucked-string fallback (Karplus-Strong). Used only until the samples are ready.
@@ -90,11 +124,21 @@ function pluckBuffer(c, midi) {
 
 export function playNote(midi, when, duration) {
   const c = getAudio();
-  const inst = loaded.get(currentKey);
-  if (inst) {
-    inst.play(midi, when, { duration: Math.max(duration, 0.4), gain: 1.1 });
+  const samples = loaded.get(currentKey);
+
+  if (samples && samples.size) {
+    const near = nearestSample(samples, midi);
+    const source = c.createBufferSource();
+    source.buffer = near.buffer;
+    source.playbackRate.value = Math.pow(2, (midi - near.midi) / 12);
+    const gain = c.createGain();
+    gain.gain.value = 0.9;
+    source.connect(gain).connect(c.destination);
+    source.start(when);
+    source.stop(when + Math.max(duration, 0.4) + 2.5);
     return;
   }
+
   const source = c.createBufferSource();
   source.buffer = pluckBuffer(c, midi);
   const tone = c.createBiquadFilter();

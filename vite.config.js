@@ -7,6 +7,7 @@ export default defineConfig({
   root: 'app',
   base: './',
   plugins: [react()],
+  publicDir: false,
   build: {
     outDir: '..',
     emptyOutDir: false,
