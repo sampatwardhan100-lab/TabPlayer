@@ -17,7 +17,13 @@
           var el = document.getElementById('boot');
           if (el) { el.className = 'err'; el.textContent = 'Tab Player could not start:\n\n' + msg; }
         }
-        window.addEventListener('error', function (e) { show(e.message + (e.filename ? '\n' + e.filename + ':' + e.lineno : '')); });
+        window.addEventListener('error', function (e) {
+          if (e.target && e.target !== window && (e.target.src || e.target.href)) {
+            show('A file failed to load:\n' + (e.target.src || e.target.href));
+            return;
+          }
+          show(e.message + (e.filename ? '\n' + e.filename + ':' + e.lineno : ''));
+        }, true);
         window.addEventListener('unhandledrejection', function (e) { show(String(e.reason && e.reason.message || e.reason)); });
         setTimeout(function () {
           var root = document.getElementById('root');
