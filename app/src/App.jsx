@@ -4,7 +4,7 @@ import TabLines from './components/TabLines.jsx';
 import referenceTab from './data/referenceTab.json';
 import { importGuitarPro, TabImportError } from './lib/gp.js';
 import { activeEvents, upcomingEvents, barAt, totalBars, loopEndBeat } from './lib/timeline.js';
-import { getAudio, loadInstrument, playNote, setInstrument, isLoaded, INSTRUMENTS, autoInstrument } from './lib/audio.js';
+import { getAudio, loadInstrument, playNote, setInstrument, setReverb, isLoaded, INSTRUMENTS, autoInstrument } from './lib/audio.js';
 import { nameOf, letterOf } from './lib/notes.js';
 
 
@@ -48,6 +48,7 @@ export default function App() {
   const [message, setMessage] = useState('');
   const [soundStatus, setSoundStatus] = useState('idle');
   const [tapped, setTapped] = useState('');
+  const [reverb, setReverbAmount] = useState(0.3);
   const [instrumentKey, setInstrumentKey] = useState(() => autoInstrument(referenceTab));
 
   // Refs read inside the playback loop, so the loop does not restart on every change.
@@ -78,6 +79,10 @@ export default function App() {
     jumpTo(0);
     setInstrumentKey(autoInstrument(tab));
   }, [tabIndex, jumpTo]);
+
+  useEffect(() => {
+    setReverb(reverb);
+  }, [reverb]);
 
   // Keep the audio module in step with the chosen instrument.
   useEffect(() => {
@@ -320,6 +325,18 @@ export default function App() {
           <input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} />
           Sound
         </label>
+        <label className="field range">
+          <span>Room {Math.round(reverb * 100)}%</span>
+          <input
+            type="range"
+            min="0"
+            max="0.8"
+            step="0.02"
+            value={reverb}
+            onChange={(e) => setReverbAmount(Number(e.target.value))}
+          />
+        </label>
+
         <label className="check">
           <input type="checkbox" checked={loop} onChange={(e) => setLoop(e.target.checked)} />
           Loop first 4 bars
@@ -367,7 +384,7 @@ export default function App() {
         {message && <p className="error">{message}</p>}
       </section>
 
-      <footer className="footer">Prototype. Sound is a placeholder synth. MP4 export and 3D view are coming next.</footer>
+      <footer className="footer">Prototype. Sample credits: piano VSO2 (CC0); acoustic guitar University of Iowa Electronic Music Studios via Tone.js instruments (CC-BY 3.0 / MIT); nylon guitar and electric bass via Tone.js instruments (CC-BY 3.0).</footer>
     </div>
   );
 }
