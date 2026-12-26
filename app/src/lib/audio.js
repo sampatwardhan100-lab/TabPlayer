@@ -5,11 +5,27 @@
 
 import Soundfont from 'soundfont-player';
 
-const INSTRUMENT = 'acoustic_guitar_nylon';
+// Sample-based instruments (General MIDI, MusyngKite set). Ukulele has no
+// standard sample set, so nylon guitar is used for it: closest in tone and range.
+export const INSTRUMENTS = {
+  ukulele: { label: 'Ukulele (nylon)', name: 'acoustic_guitar_nylon' },
+  guitar: { label: 'Guitar (steel)', name: 'acoustic_guitar_steel' },
+  bass: { label: 'Bass (finger)', name: 'electric_bass_finger' },
+};
+
+// Picks an instrument from the tab's tuning: 4 strings high = ukulele, 4-5 strings low = bass.
+export function autoInstrument(tab) {
+  const n = tab.tuning.length;
+  const low = Math.min(...tab.tuning);
+  if (n <= 5 && low < 40) return 'bass';
+  if (n <= 4 && low >= 55) return 'ukulele';
+  return 'guitar';
+}
 
 let ctx = null;
-let instrument = null;
-let loading = null;
+let currentKey = 'ukulele';
+const loaded = new Map(); // key -> instrument
+const loading = new Map(); // key -> promise
 const bufferCache = new Map();
 
 export function getAudio() {
@@ -18,27 +34,37 @@ export function getAudio() {
   return ctx;
 }
 
-// Starts loading the samples once. onStatus receives 'loading', 'ready' or 'fallback'.
-export function loadInstrument(onStatus) {
-  if (instrument) {
+export function setInstrument(key) {
+  currentKey = key;
+}
+
+export function isLoaded(key) {
+  return loaded.has(key);
+}
+
+// Loads one instrument's samples. onStatus receives 'loading', 'ready' or 'fallback'.
+export function loadInstrument(key, onStatus) {
+  if (loaded.has(key)) {
     if (onStatus) onStatus('ready');
-    return Promise.resolve(instrument);
+    return Promise.resolve(loaded.get(key));
   }
-  if (!loading) {
+  if (!loading.has(key)) {
     if (onStatus) onStatus('loading');
-    loading = Soundfont.instrument(getAudio(), INSTRUMENT, { soundfont: 'FluidR3_GM' })
+    const p = Soundfont.instrument(getAudio(), INSTRUMENTS[key].name, { soundfont: 'MusyngKite' })
       .then((inst) => {
-        instrument = inst;
+        loaded.set(key, inst);
+        loading.delete(key);
         if (onStatus) onStatus('ready');
         return inst;
       })
       .catch(() => {
-        loading = null;
+        loading.delete(key);
         if (onStatus) onStatus('fallback');
         return null;
       });
+    loading.set(key, p);
   }
-  return loading;
+  return loading.get(key);
 }
 
 // Plucked-string fallback (Karplus-Strong). Used only until the samples are ready.
@@ -64,8 +90,9 @@ function pluckBuffer(c, midi) {
 
 export function playNote(midi, when, duration) {
   const c = getAudio();
-  if (instrument) {
-    instrument.play(midi, when, { duration: Math.max(duration, 0.4), gain: 1.1 });
+  const inst = loaded.get(currentKey);
+  if (inst) {
+    inst.play(midi, when, { duration: Math.max(duration, 0.4), gain: 1.1 });
     return;
   }
   const source = c.createBufferSource();
