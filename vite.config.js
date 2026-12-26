@@ -1,8 +1,14 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// base './' so the built app works on GitHub Pages under any repo name.
+// Source lives in app/. The build writes the finished site to the repo root,
+// because GitHub Pages in this repo publishes the main branch's root folder.
 export default defineConfig({
-  plugins: [react()],
+  root: 'app',
   base: './',
+  plugins: [react()],
+  build: {
+    outDir: '..',
+    emptyOutDir: false,
+  },
 });
