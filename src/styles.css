@@ -183,3 +183,9 @@ select {
   .controls { gap: 10px; }
   .segmented button { padding: 7px 9px; }
 }
+
+.tablines {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Fretboard from './components/Fretboard.jsx';
+import TabLines from './components/TabLines.jsx';
 import referenceTab from './data/referenceTab.json';
 import { importGuitarPro, TabImportError } from './lib/gp.js';
 import { activeEvents, upcomingEvents, barAt, totalBars, loopEndBeat } from './lib/timeline.js';
-import { getAudio, now, playNote } from './lib/audio.js';
+import { getAudio, playNote } from './lib/audio.js';
 import { nameOf, letterOf } from './lib/notes.js';
 
 const BPM = 90;
@@ -244,6 +245,10 @@ export default function App() {
           flipV={flipV}
           theme={THEME}
         />
+      </section>
+
+      <section className="panel stage">
+        <TabLines tab={tab} beatPos={beatPos} theme={THEME} />
       </section>
 
       <section className="panel transport">
