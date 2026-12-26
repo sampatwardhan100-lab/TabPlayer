@@ -4,7 +4,7 @@ import TabLines from './components/TabLines.jsx';
 import referenceTab from './data/referenceTab.json';
 import { importGuitarPro, TabImportError } from './lib/gp.js';
 import { activeEvents, upcomingEvents, barAt, totalBars, loopEndBeat } from './lib/timeline.js';
-import { getAudio, playNote } from './lib/audio.js';
+import { getAudio, loadInstrument, playNote } from './lib/audio.js';
 import { nameOf, letterOf } from './lib/notes.js';
 
 const BPM = 90;
@@ -44,6 +44,8 @@ export default function App() {
   const [sound, setSound] = useState(true);
   const [beatPos, setBeatPos] = useState(0);
   const [message, setMessage] = useState('');
+  const [soundStatus, setSoundStatus] = useState('idle');
+  const [tapped, setTapped] = useState('');
 
   // Refs read inside the playback loop, so the loop does not restart on every change.
   const beatRef = useRef(0);
@@ -119,9 +121,18 @@ export default function App() {
     return () => cancelAnimationFrame(frame);
   }, [playing, tab, jumpTo]);
 
+  const tapNote = (hit) => {
+    const midi = tab.tuning[hit.string] + hit.fret;
+    const audio = getAudio();
+    loadInstrument(setSoundStatus);
+    playNote(midi, audio.currentTime, 1.0);
+    setTapped(`${letterOf(tab.tuning[hit.string])} string, fret ${hit.fret}: ${nameOf(midi)}`);
+  };
+
   const togglePlay = () => {
     if (!playing) {
       getAudio();
+      if (sound) loadInstrument(setSoundStatus);
       // Re-sync sound scheduling from the current position before starting.
       jumpTo(beatRef.current);
     }
@@ -244,11 +255,19 @@ export default function App() {
           flipH={flipH}
           flipV={flipV}
           theme={THEME}
+          onTap={tapNote}
         />
       </section>
 
       <section className="panel stage">
-        <TabLines tab={tab} beatPos={beatPos} theme={THEME} />
+        <TabLines
+          tab={tab}
+          beatPos={beatPos}
+          orientation={orientation}
+          flipH={flipH}
+          flipV={flipV}
+          theme={THEME}
+        />
       </section>
 
       <section className="panel transport">
@@ -313,6 +332,13 @@ export default function App() {
           <strong>Next</strong>
           <div className="chips">{upcoming.map((e) => e.notes.map((n, i) => noteChip(n, `u${e.start}-${i}`)))}</div>
         </div>
+        <div>
+          <strong>Tapped</strong>
+          <div className="chips">{tapped ? <span className="chip">{tapped}</span> : <span className="muted">Tap a note on the fretboard</span>}</div>
+        </div>
+        <p className="muted small">
+          Sound: {soundStatus === 'loading' ? 'loading nylon guitar samples…' : soundStatus === 'ready' ? 'nylon guitar samples' : soundStatus === 'fallback' ? 'basic synth (samples unavailable)' : 'loads on first play or tap'}
+        </p>
         {message && <p className="error">{message}</p>}
       </section>
 

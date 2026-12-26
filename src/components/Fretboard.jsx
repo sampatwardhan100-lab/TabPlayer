@@ -7,7 +7,7 @@ import { letterOf } from '../lib/notes.js';
 // - string slots run across the board
 // Flip H mirrors left/right, Flip V mirrors top/bottom. In horizontal view the
 // left/right flip controls the fret direction; in vertical view top/bottom does.
-function layoutFor(tab, orientation, flipH, flipV) {
+export function layoutFor(tab, orientation, flipH, flipV) {
   const portrait = orientation === 'portrait';
   const W = portrait ? 480 : 900;
   const H = portrait ? 820 : 420;
@@ -41,7 +41,7 @@ function cross(s, L) {
   return L.portrait ? L.left + slot * L.sp : L.top + slot * L.sp;
 }
 
-function place(string, fret, L) {
+export function place(string, fret, L) {
   const d = fret === 0 ? -22 : (fret - 0.5) * L.fw;
   return L.portrait
     ? { x: cross(string, L), y: axis(d, L) }
@@ -142,12 +142,40 @@ function draw(canvas, tab, beatPos, orientation, flipH, flipV, theme) {
   }
 }
 
-export default function Fretboard({ tab, beatPos, orientation, flipH, flipV, theme }) {
+// Returns the string and fret under a point (in canvas pixels), or null.
+export function hitTest(tab, orientation, flipH, flipV, x, y) {
+  const L = layoutFor(tab, orientation, flipH, flipV);
+  let best = null;
+  let bestDist = Infinity;
+  for (let s = 0; s < L.nS; s++) {
+    for (let f = 0; f <= L.nF; f++) {
+      const p = place(s, f, L);
+      const d = Math.hypot(p.x - x, p.y - y);
+      if (d < bestDist) {
+        bestDist = d;
+        best = { string: s, fret: f };
+      }
+    }
+  }
+  return bestDist <= 26 ? best : null;
+}
+
+export default function Fretboard({ tab, beatPos, orientation, flipH, flipV, theme, onTap }) {
   const ref = useRef(null);
 
   useEffect(() => {
     if (ref.current) draw(ref.current, tab, beatPos, orientation, flipH, flipV, theme);
   }, [tab, beatPos, orientation, flipH, flipV, theme]);
 
-  return <canvas ref={ref} className="fretboard" aria-label="Fretboard" />;
+  const handleClick = (e) => {
+    const canvas = ref.current;
+    if (!canvas || !onTap) return;
+    const r = canvas.getBoundingClientRect();
+    const x = ((e.clientX - r.left) * canvas.width) / r.width;
+    const y = ((e.clientY - r.top) * canvas.height) / r.height;
+    const hit = hitTest(tab, orientation, flipH, flipV, x, y);
+    if (hit) onTap(hit);
+  };
+
+  return <canvas ref={ref} className="fretboard" aria-label="Fretboard. Tap a note to hear it" onClick={handleClick} />;
 }

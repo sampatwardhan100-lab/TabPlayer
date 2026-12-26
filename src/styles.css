@@ -189,3 +189,4 @@ select {
   height: auto;
   display: block;
 }
+.small { font-size: 12px; margin: 4px 0 0; }
