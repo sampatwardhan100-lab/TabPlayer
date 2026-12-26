@@ -4,10 +4,32 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#14161b" />
-    <title>Tab Video</title>
+    <title>Tab Player</title>
+    <style>
+      html, body { margin: 0; background: #14161b; color: #e9ecf2; font-family: system-ui, sans-serif; }
+      #boot { padding: 24px; font-size: 15px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+      #boot.err { color: #ff8a8a; }
+    </style>
+    <script>
+      // Shows any startup error on the page, so a blank screen explains itself.
+      (function () {
+        function show(msg) {
+          var el = document.getElementById('boot');
+          if (el) { el.className = 'err'; el.textContent = 'Tab Player could not start:\n\n' + msg; }
+        }
+        window.addEventListener('error', function (e) { show(e.message + (e.filename ? '\n' + e.filename + ':' + e.lineno : '')); });
+        window.addEventListener('unhandledrejection', function (e) { show(String(e.reason && e.reason.message || e.reason)); });
+        setTimeout(function () {
+          var root = document.getElementById('root');
+          if (root && root.dataset.mounted !== 'yes' && document.getElementById('boot')) {
+            show('The app script did not run. Try refreshing, or report this message.');
+          }
+        }, 6000);
+      })();
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><p id="boot">Loading tab player…</p></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
