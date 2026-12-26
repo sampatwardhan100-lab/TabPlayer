@@ -4,7 +4,7 @@ import TabLines from './components/TabLines.jsx';
 import referenceTab from './data/referenceTab.json';
 import { importGuitarPro, TabImportError } from './lib/gp.js';
 import { activeEvents, upcomingEvents, barAt, totalBars, loopEndBeat } from './lib/timeline.js';
-import { getAudio, loadInstrument, playNote, setInstrument, setReverb, isLoaded, INSTRUMENTS, autoInstrument } from './lib/audio.js';
+import { getAudio, playNote } from './lib/audio.js';
 import { nameOf, letterOf } from './lib/notes.js';
 
 
@@ -46,10 +46,7 @@ export default function App() {
   const [sound, setSound] = useState(true);
   const [beatPos, setBeatPos] = useState(0);
   const [message, setMessage] = useState('');
-  const [soundStatus, setSoundStatus] = useState('idle');
   const [tapped, setTapped] = useState('');
-  const [reverb, setReverbAmount] = useState(0.3);
-  const [instrumentKey, setInstrumentKey] = useState(() => autoInstrument(referenceTab));
 
   // Refs read inside the playback loop, so the loop does not restart on every change.
   const beatRef = useRef(0);
@@ -77,18 +74,7 @@ export default function App() {
   useEffect(() => {
     setPlaying(false);
     jumpTo(0);
-    setInstrumentKey(autoInstrument(tab));
   }, [tabIndex, jumpTo]);
-
-  useEffect(() => {
-    setReverb(reverb);
-  }, [reverb]);
-
-  // Keep the audio module in step with the chosen instrument.
-  useEffect(() => {
-    setInstrument(instrumentKey);
-    setSoundStatus(isLoaded(instrumentKey) ? 'ready' : 'idle');
-  }, [instrumentKey]);
 
   // Playback loop: advances the position and schedules sound for upcoming notes.
   useEffect(() => {
@@ -139,7 +125,6 @@ export default function App() {
   const tapNote = (hit) => {
     const midi = tab.tuning[hit.string] + hit.fret;
     const audio = getAudio();
-    loadInstrument(instrumentKey, setSoundStatus);
     playNote(midi, audio.currentTime, 1.0);
     setTapped(`${letterOf(tab.tuning[hit.string])} string, fret ${hit.fret}: ${nameOf(midi)}`);
   };
@@ -147,7 +132,6 @@ export default function App() {
   const togglePlay = () => {
     if (!playing) {
       getAudio();
-      if (sound) loadInstrument(instrumentKey, setSoundStatus);
       // Re-sync sound scheduling from the current position before starting.
       jumpTo(beatRef.current);
     }
@@ -307,36 +291,10 @@ export default function App() {
           />
         </label>
 
-        <label className="field">
-          <span>Instrument</span>
-          <select
-            value={instrumentKey}
-            onChange={(e) => setInstrumentKey(e.target.value)}
-          >
-            {Object.entries(INSTRUMENTS).map(([key, info]) => (
-              <option key={key} value={key}>
-                {info.label}
-              </option>
-            ))}
-          </select>
-        </label>
-
         <label className="check">
           <input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} />
           Sound
         </label>
-        <label className="field range">
-          <span>Room {Math.round(reverb * 100)}%</span>
-          <input
-            type="range"
-            min="0"
-            max="0.8"
-            step="0.02"
-            value={reverb}
-            onChange={(e) => setReverbAmount(Number(e.target.value))}
-          />
-        </label>
-
         <label className="check">
           <input type="checkbox" checked={loop} onChange={(e) => setLoop(e.target.checked)} />
           Loop first 4 bars
@@ -377,14 +335,10 @@ export default function App() {
           <strong>Tapped</strong>
           <div className="chips">{tapped ? <span className="chip">{tapped}</span> : <span className="muted">Tap a note on the fretboard</span>}</div>
         </div>
-        <p className="muted small">
-          {INSTRUMENTS[instrumentKey].label}:{' '}
-          {soundStatus === 'loading' ? 'loading samples…' : soundStatus === 'ready' ? 'samples loaded' : soundStatus === 'fallback' ? 'basic synth (samples unavailable)' : 'samples load on first play or tap'}
-        </p>
         {message && <p className="error">{message}</p>}
       </section>
 
-      <footer className="footer">Prototype. Sample credits: piano VSO2 (CC0); acoustic guitar University of Iowa Electronic Music Studios via Tone.js instruments (CC-BY 3.0 / MIT); nylon guitar and electric bass via Tone.js instruments (CC-BY 3.0).</footer>
+      <footer className="footer">Prototype. Plucked-string sound. MP4 export and 3D view are coming next.</footer>
     </div>
   );
 }
